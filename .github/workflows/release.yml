@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (for example, v0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build Windows executable
+        run: cargo build --release --locked
+
+      - name: Package release assets
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          if ($tag -notmatch '^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$') {
+            throw "Release tag must use a version such as v0.1.0. Received: $tag"
+          }
+          $assetDirectory = "release-assets"
+          New-Item -ItemType Directory -Force -Path $assetDirectory | Out-Null
+          Copy-Item "target/release/win-clock.exe" "$assetDirectory/Win-Clock.exe"
+          $archive = "$assetDirectory/Win-Clock-$tag-windows-x64.zip"
+          Compress-Archive -Path "$assetDirectory/Win-Clock.exe" -DestinationPath $archive -Force
+
+      - name: Create or update GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $tag = $env:RELEASE_TAG
+          $executable = "release-assets/Win-Clock.exe"
+          $archive = "release-assets/Win-Clock-$tag-windows-x64.zip"
+          gh release view "$tag" --repo "$env:GITHUB_REPOSITORY" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "$tag" $executable $archive --repo "$env:GITHUB_REPOSITORY" --clobber
+          } else {
+            gh release create "$tag" $executable $archive --repo "$env:GITHUB_REPOSITORY" --title "Win Clock $tag" --generate-notes --target "$env:GITHUB_SHA"
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
