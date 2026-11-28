@@ -1,0 +1,16 @@
+[package]
+name = "win-clock"
+version = "0.1.0"
+edition = "2021"
+description = "A tiny native Windows desktop clock widget"
+license = "MIT"
+
+[[bin]]
+name = "win-clock"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
