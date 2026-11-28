@@ -351,7 +351,9 @@ unsafe extern "system" fn settings_window_proc(
         WM_COMMAND => {
             match (wparam & 0xFFFF) as i32 {
                 ID_SAVE => save_settings(hwnd, &mut *app),
-                ID_CANCEL => DestroyWindow(hwnd),
+                ID_CANCEL => {
+                    DestroyWindow(hwnd);
+                }
                 _ => {}
             }
             0

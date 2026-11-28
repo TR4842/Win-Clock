@@ -10,5 +10,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test
-      - run: cargo build --release
+      - name: Test
+        shell: pwsh
+        run: |
+          $cargoOutput = & cargo test --locked --message-format short 2>&1
+          $cargoExitCode = $LASTEXITCODE
+          $cargoOutput | ForEach-Object { Write-Output $_ }
+          if ($cargoExitCode -ne 0) {
+            foreach ($line in $cargoOutput) {
+              $message = ([string]$line).Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+              Write-Output "::error title=cargo test::$message"
+            }
+            exit $cargoExitCode
+          }
+      - run: cargo build --release --locked
