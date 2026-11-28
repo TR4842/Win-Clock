@@ -59,6 +59,17 @@ The Settings window lets you change:
 
 The clock stays on the primary monitor's work area. Position is clamped to the screen so it cannot be accidentally placed completely off-screen.
 
+## GitHub Releases
+
+A Windows x64 release can be published automatically by pushing a version tag:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The **Release** workflow runs the tests, builds the optimized executable, and creates a GitHub Release containing `Win-Clock.exe` and `Win-Clock-v0.1.0-windows-x64.zip`. You can also run **Actions → Release → Run workflow** and enter a tag; if that tag does not exist yet, it is created at the selected ref. When publishing an existing tag manually, select that same tag in the workflow's ref picker.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
